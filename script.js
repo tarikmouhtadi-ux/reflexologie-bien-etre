@@ -1,41 +1,69 @@
-document.getElementById('year').textContent=new Date().getFullYear();
-const menu=document.querySelector('.menu-toggle');
-const nav=document.getElementById('site-nav');
-menu?.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Fermer le menu':'Ouvrir le menu');});
-nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu?.setAttribute('aria-expanded','false');}));
-/* Cal.com : popup flottante officielle, sans iframe intégré dans la page. */
-(function (C, A, L) {
-  let p = function (a, ar) { a.q.push(ar); };
-  let d = C.document;
-  C.Cal = C.Cal || function () {
-    let cal = C.Cal; let ar = arguments;
-    if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement("script")).src = A; cal.loaded = true; }
-    if (ar[0] === L) {
-      const api = function () { p(api, arguments); };
-      const namespace = ar[1]; api.q = api.q || [];
-      if (typeof namespace === "string") {
-        cal.ns[namespace] = cal.ns[namespace] || api;
-        p(cal.ns[namespace], ar);
-        p(cal, ["initNamespace", namespace]);
-      } else p(cal, ar);
+const year = document.getElementById('year');
+if (year) {
+  year.textContent = String(new Date().getFullYear());
+}
+
+const menuToggle = document.querySelector('.menu-toggle');
+const nav = document.getElementById('site-nav');
+const header = menuToggle?.closest('.site-header');
+
+if (menuToggle && nav && header) {
+  const compactHeader = window.matchMedia('(max-width: 1000px)');
+  const isOpen = () => menuToggle.getAttribute('aria-expanded') === 'true';
+
+  function setMenuOpen(open) {
+    nav.classList.toggle('open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+  }
+
+  menuToggle.addEventListener('click', () => setMenuOpen(!isOpen()));
+
+  header.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isOpen()) {
+      setMenuOpen(false);
+      menuToggle.focus();
+    }
+  });
+
+  header.addEventListener('focusout', (event) => {
+    if (isOpen() && !header.contains(event.relatedTarget)) {
+      setMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (isOpen() && !header.contains(event.target)) {
+      setMenuOpen(false);
+    }
+  });
+
+  nav.addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (!link || !isOpen() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       return;
     }
-    p(cal, ar);
-  };
-})(window, "https://app.cal.com/embed/embed.js", "init");
-Cal("init", "30min", {origin:"https://app.cal.com"});
-Cal.config = Cal.config || {};
-Cal.config.forwardQueryParams = true;
-// Les boutons de réservation du site ouvrent Cal.com ; pas de bouton flottant supplémentaire.
-Cal.ns["30min"]("ui", {"hideEventTypeDetails":false,"layout":"month_view","styles":{"branding":{"brandColor":"#c99b61"}}});
-/* Le bouton interne ouvre la même fenêtre ; en cas de blocage, le lien Cal.com reste disponible. */
-function openRelanceBooking() {
-  if (window.Cal?.ns?.["30min"]) {
-    Cal.ns["30min"]("modal", {calLink:"tarik-m-r2b3gr/30min",config:{layout:"month_view",useSlotsViewOnSmallScreen:true}});
-  } else {
-    window.open("https://cal.com/tarik-m-r2b3gr/30min","_blank","noopener,noreferrer");
-  }
+
+    const href = link.getAttribute('href');
+    if (href?.startsWith('#')) {
+      const target = document.getElementById(href.slice(1));
+      if (target) {
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      }
+    }
+    setMenuOpen(false);
+  });
+
+  compactHeader.addEventListener('change', () => {
+    if (compactHeader.matches && nav.contains(document.activeElement)) {
+      menuToggle.focus();
+    }
+    if (!compactHeader.matches && document.activeElement === menuToggle) {
+      nav.querySelector('a')?.focus();
+    }
+    setMenuOpen(false);
+  });
+
+  header.classList.add('nav-ready');
 }
-["hero-open-booking","open-booking"].forEach(id=>{
-  document.getElementById(id)?.addEventListener("click", openRelanceBooking);
-});
